@@ -1,3 +1,4 @@
+
 name: Build FACE INTEL OS APK
 
 on:
@@ -34,6 +35,13 @@ jobs:
           SETTINGS=$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
           test -n "$SETTINGS"
           echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+
+      - name: Fix MainActivity source
+        run: |
+          MAIN=$(find extracted -name MainActivity.kt -print -quit)
+          test -n "$MAIN"
+          sed -i 's/singleLine = true/setSingleLine(true)/' "$MAIN"
+          grep -n 'setSingleLine(true)' "$MAIN"
 
       - name: Fix Java and Kotlin targets
         run: |
