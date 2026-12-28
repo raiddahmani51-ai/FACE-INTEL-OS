@@ -3,7 +3,7 @@ name: FACE INTEL OS Core Tests
 on:
   workflow_dispatch:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
 
 permissions:
   contents: read
@@ -19,14 +19,9 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
 
-      - name: Run Core unit tests
-        run: gradle --no-daemon -p source/FACE-INTEL-OS-1.0.0 :app:testDebugUnitTest
+      - name: Run FACE INTEL Core tests
+        run: gradle --no-daemon -p core-tests test
