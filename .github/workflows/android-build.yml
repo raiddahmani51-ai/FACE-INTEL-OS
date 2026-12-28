@@ -35,17 +35,32 @@ jobs:
           test -n "$SETTINGS"
           echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
 
-      - name: Build APK
+      - name: Fix Java and Kotlin targets
         run: |
           cat > "$RUNNER_TEMP/face-intel-jvm.gradle" <<'EOF'
           allprojects {
-            tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
-              sourceCompatibility = '17'
-              targetCompatibility = '17'
+            afterEvaluate {
+              def androidExt = extensions.findByName("android")
+              if (androidExt != null) {
+                androidExt.compileOptions.sourceCompatibility = JavaVersion.VERSION_17
+                androidExt.compileOptions.targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              tasks.matching {
+                it.name.startsWith("compile") && it.name.endsWith("Kotlin")
+              }.configureEach {
+                kotlinOptions.jvmTarget = "17"
+              }
             }
           }
           EOF
-          gradle --no-daemon -I "$RUNNER_TEMP/face-intel-jvm.gradle" -p "$PROJECT_DIR" :app:assembleDebug
+
+      - name: Build APK
+        run: |
+          gradle --no-daemon \
+            -I "$RUNNER_TEMP/face-intel-jvm.gradle" \
+            -p "$PROJECT_DIR" \
+            :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
