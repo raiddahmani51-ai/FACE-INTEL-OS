@@ -1,24 +1,44 @@
-# FACE INTEL OS
+name: Build FACE INTEL OS APK
 
-**Version:** 1.0.0
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
-FACE INTEL OS is a custom Android launcher project designed for Infinix devices.
+permissions:
+  contents: read
 
-## Features
-- Dark purple and pink interface.
-- Home screen with clock and date.
-- Application search and shortcuts.
-- Customizable themes.
-- Settings and app information.
-- Android home launcher support.
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-## Project Information
-- Package: `com.faceintel.os`
-- Minimum Android: 7.0
-- Version Code: 100
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-## Important
-This release is an Android launcher, not a custom ROM or a virtual Android system.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
 
-## Developer
-FACE INTEL
+      - name: Extract source
+        run: |
+          unzip -q FACE-INTEL-OS-1.0.0-GITHUB-BUILD.zip -d extracted
+          SETTINGS=$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
+          test -n "$SETTINGS"
+          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        run: gradle --no-daemon -p "$PROJECT_DIR" :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FACE-INTEL-OS-1.0.0-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
